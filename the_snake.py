@@ -1,6 +1,6 @@
 from random import choice, randint
-import pygame
 
+import pygame
 
 # Константы для размеров поля и сетки:
 SCREEN_WIDTH, SCREEN_HEIGHT = 640, 480
@@ -190,12 +190,10 @@ def main():
         # Если змейка съела яблоко.
         if snake.get_head_position() == apple.position:
             snake.length += 1
-            print(f'Длинна змейки: {snake.length}')
             apple.randomize_position()
         # Если змейка укусила сама себя.
         if snake.get_head_position() in snake.positions[1:-1]:
             snake.reset()
-            print('Обнуляем змейку')
 
         # Рисуем яблоко.
         apple.draw()
