@@ -115,9 +115,6 @@ class Snake(GameObject):
 
     def draw(self):
         """Метод draw класса Snake."""
-        for position in self.positions[:-1]:
-            self.rect(BLUE_COLOR, position, 1)
-
         self.rect(BLUE_COLOR, position=self.get_head_position(), width=1)
 
         if self.last:
@@ -169,8 +166,6 @@ def main():
         handle_keys(snake)
         # Обновляем направление движения змейки.
         snake.update_direction()
-        # Делаем фон черным.
-        screen.fill(BLACK_COLOR)
         # Обновляем позицию змейки.
         snake.move()
 
@@ -182,6 +177,7 @@ def main():
         if snake.check_collision_with_self():
             snake.reset()
             apple.randomize_position(snake.positions)
+            screen.fill(BLACK_COLOR)
 
         # Рисуем объекты.
         apple.draw()
