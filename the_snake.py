@@ -110,18 +110,15 @@ class Snake(GameObject):
         # Обновление списка позиций.
         self.positions.insert(0, (self.d_x, self.d_y))
 
-        if len(self.positions) > self.length:
-            self.last = self.positions[-1]
-            self.positions.pop()
-        else:
-            self.last = None
+        self.last = self.positions.pop(-1) if len(self.positions
+                                                  ) > self.length else None
 
     def draw(self):
         """Метод draw класса Snake."""
         for position in self.positions[:-1]:
             self.rect(BLUE_COLOR, position, 1)
 
-        self.rect(BLUE_COLOR, position=self.positions[0], width=1)
+        self.rect(BLUE_COLOR, position=self.get_head_position(), width=1)
 
         if self.last:
             last_rect = pg.Rect(self.last, (GRID_SIZE, GRID_SIZE))
@@ -134,7 +131,6 @@ class Snake(GameObject):
     def reset(self):
         """Метод сбрасывает змейку в начальное состояние."""
         self.length = 1
-        self.positions.clear()
         self.positions = [(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]
         self.direction = choice([UP, DOWN, LEFT, RIGHT])
 
