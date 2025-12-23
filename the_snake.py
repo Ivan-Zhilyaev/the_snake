@@ -51,7 +51,8 @@ class GameObject:
 class Apple(GameObject):
     """Унаследованный класс объекта - 'яблоко'."""
 
-    def __init__(self, body_color=RED_COLOR, position=[]):
+    def __init__(self, body_color=RED_COLOR,
+                 position=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)):
         super().__init__(body_color, position)
         self.randomize_position(position)
 
