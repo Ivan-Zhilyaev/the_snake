@@ -51,7 +51,7 @@ class Apple(GameObject):
     """Унаследованный класс объекта - 'яблоко'."""
 
     def __init__(self, body_color=APPLE_COLOR, position=START_POSITION,
-                 occupied_cells=None):
+                 occupied_cells=[]):
         super().__init__(body_color, position)
         self.randomize_position(occupied_cells)
 
