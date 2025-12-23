@@ -2,7 +2,6 @@ from random import choice, randint
 
 import pygame as pg
 
-
 # Константы для размеров поля и сетки:
 SCREEN_WIDTH, SCREEN_HEIGHT = 640, 480
 GRID_SIZE = 20
@@ -75,7 +74,7 @@ class Snake(GameObject):
     """Унаследованный класс объекта - 'змейка'."""
 
     def __init__(self, body_color=GREEN_COLOR,
-                 position=[(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]):
+                 position=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)):
         super().__init__(body_color, position)
         self.body_color = body_color
         self.reset()
