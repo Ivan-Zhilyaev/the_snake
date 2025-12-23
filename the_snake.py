@@ -16,13 +16,13 @@ LEFT = (-1, 0)
 RIGHT = (1, 0)
 
 # Цвета
-BLACK_COLOR = (0, 0, 0)
+BOARD_BACKGROUND_COLOR = (0, 0, 0)
 BLUE_COLOR = (93, 216, 228)
 RED_COLOR = (255, 0, 0)
 GREEN_COLOR = (0, 255, 0)
 
 # Скорость движения змейки:
-SPEED = 5
+SPEED = 10
 
 # Настройка игрового окна:
 screen = pg.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
@@ -60,8 +60,8 @@ class Apple(GameObject):
         """Метод, который рандомно выбирает позицию яблока."""
         while True:
             self.position = (
-                randint(0, GRID_WIDTH - 1) * GRID_SIZE,
-                randint(0, GRID_HEIGHT - 1) * GRID_SIZE
+                randint(0, GRID_WIDTH) * GRID_SIZE,
+                randint(0, GRID_HEIGHT) * GRID_SIZE
             )
             if self.position not in snake_positions:
                 break
@@ -75,40 +75,30 @@ class Snake(GameObject):
     """Унаследованный класс объекта - 'змейка'."""
 
     def __init__(self, body_color=GREEN_COLOR,
-                 positions=[(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]):
-        super().__init__(body_color, positions)
+                 position=[(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]):
+        super().__init__(body_color, position)
         self.body_color = body_color
-        self.positions = positions
-        self.length = 1
-        self.direction = RIGHT
-        self.next_direction = None
+        self.reset()
 
-    def update_direction(self):
+    def update_direction(self, direction):
         """Метод обновления направления после нажатия на кнопку."""
-        if self.next_direction:
-            self.direction = self.next_direction
-            self.next_direction = None
+        self.direction = direction
 
     def move(self):
         """Метод обновляет позицию змейки."""
         # Получение текущей головной позиции.
-        self.d_x, self.d_y = self.get_head_position()
+        head_x, head_y = self.get_head_position()
 
-        self.d_x += GRID_SIZE * self.direction[0]
-        self.d_y += GRID_SIZE * self.direction[1]
+        direction_x, direction_y = self.direction
 
-        if self.direction[0] == 1 and self.d_x + GRID_SIZE > SCREEN_WIDTH:
-            self.d_x = 0
-        elif self.direction[0] == -1 and self.d_x < 0:
-            self.d_x = SCREEN_WIDTH - GRID_SIZE
+        new_x = head_x + direction_x * GRID_SIZE
+        new_y = head_y + direction_y * GRID_SIZE
 
-        if self.direction[1] == 1 and self.d_y + GRID_SIZE > SCREEN_HEIGHT:
-            self.d_y = 0
-        elif self.direction[1] == -1 and self.d_y < 0:
-            self.d_y = SCREEN_HEIGHT - GRID_SIZE
+        new_x = new_x % SCREEN_WIDTH
+        new_y = new_y % SCREEN_HEIGHT
 
         # Обновление списка позиций.
-        self.positions.insert(0, (self.d_x, self.d_y))
+        self.positions.insert(0, (new_x, new_y))
 
         self.last = self.positions.pop(-1) if len(self.positions
                                                   ) > self.length else None
@@ -119,7 +109,7 @@ class Snake(GameObject):
 
         if self.last:
             last_rect = pg.Rect(self.last, (GRID_SIZE, GRID_SIZE))
-            pg.draw.rect(screen, BLACK_COLOR, last_rect)
+            pg.draw.rect(screen, BOARD_BACKGROUND_COLOR, last_rect)
 
     def get_head_position(self):
         """Метод возвращает позицию головы змейки."""
@@ -131,9 +121,9 @@ class Snake(GameObject):
         self.positions = [(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]
         self.direction = choice([UP, DOWN, LEFT, RIGHT])
 
-    def check_collision_with_self(self):
+    def collision_with_oneself(self):
         """Проверяет столкновение головы с телом."""
-        return self.positions[0] in self.positions[1:]
+        return self.positions[0] in self.positions[4:]
 
 
 def handle_keys(game_object):
@@ -141,16 +131,19 @@ def handle_keys(game_object):
     for event in pg.event.get():
         if event.type == pg.QUIT:
             pg.quit()
-            raise SystemExit
+            exit()
         elif event.type == pg.KEYDOWN:
             if event.key == pg.K_UP and game_object.direction != DOWN:
-                game_object.next_direction = UP
+                game_object.update_direction(UP)
             elif event.key == pg.K_DOWN and game_object.direction != UP:
-                game_object.next_direction = DOWN
+                game_object.update_direction(DOWN)
             elif event.key == pg.K_LEFT and game_object.direction != RIGHT:
-                game_object.next_direction = LEFT
+                game_object.update_direction(LEFT)
             elif event.key == pg.K_RIGHT and game_object.direction != LEFT:
-                game_object.next_direction = RIGHT
+                game_object.update_direction(RIGHT)
+            elif event.key == pg.K_ESCAPE:
+                pg.quit()
+                exit()
 
 
 def main():
@@ -160,12 +153,9 @@ def main():
     snake = Snake()
     apple = Apple(position=snake.positions)
 
-    running = True
-    while running:
+    while True:
         # Обработка нажатий клавиатуры и мыши.
         handle_keys(snake)
-        # Обновляем направление движения змейки.
-        snake.update_direction()
         # Обновляем позицию змейки.
         snake.move()
 
@@ -174,10 +164,10 @@ def main():
             snake.length += 1
             apple.randomize_position(snake.positions)
         # Если змейка укусила сама себя.
-        if snake.check_collision_with_self():
+        if snake.collision_with_oneself():
             snake.reset()
             apple.randomize_position(snake.positions)
-            screen.fill(BLACK_COLOR)
+            screen.fill(BOARD_BACKGROUND_COLOR)
 
         # Рисуем объекты.
         apple.draw()
