@@ -20,9 +20,11 @@ BLACK_COLOR = (0, 0, 0)
 WHITE = (255, 255, 255)
 
 BOARD_BACKGROUND_COLOR = BLACK_COLOR
-BORDER_COLOR = BLUE_COLOR
+BORDER_COLOR = WHITE
 APPLE_COLOR = RED_COLOR
 SNAKE_COLOR = GREEN_COLOR
+
+SPEED_SNAKE = 5
 
 screen = pg.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
 pg.display.set_caption('Змейка')
@@ -40,11 +42,11 @@ class GameObject:
         """Метод класса который отрисовывает объект."""
         raise NotImplementedError(f'Метод "draw": {type(self).__name__}')
 
-    def rect(self, stroke_color, position, width=None):
+    def rect(self, position, outline_color=BORDER_COLOR, width=None):
         """Метод отрисовки Rect."""
         rect = pg.Rect(position, (GRID_SIZE, GRID_SIZE))
         pg.draw.rect(screen, self.body_color, rect)
-        pg.draw.rect(screen, stroke_color, rect, width)
+        pg.draw.rect(screen, outline_color, rect, width)
 
 
 class Apple(GameObject):
@@ -67,7 +69,7 @@ class Apple(GameObject):
 
     def draw(self):
         """Метод который отрисовывает яблоко."""
-        self.rect(stroke_color=WHITE, position=self.position, width=1)
+        self.rect(position=self.position, width=1)
 
 
 class Snake(GameObject):
@@ -95,13 +97,15 @@ class Snake(GameObject):
 
         self.positions.insert(0, (new_x, new_y))
 
-        self.last = self.positions.pop() if len(self.positions
-                                                ) > self.length else None
+        self.last = (
+            self.positions.pop()
+            if len(self.positions) > self.length
+            else None
+        )
 
     def draw(self):
         """Метод draw класса Snake."""
-        self.rect(stroke_color=WHITE, position=self.get_head_position(),
-                  width=1)
+        self.rect(position=self.get_head_position(), width=1)
 
         if self.last:
             last_rect = pg.Rect(self.last, (GRID_SIZE, GRID_SIZE))
@@ -148,7 +152,7 @@ def main():
 
     snake = Snake()
     apple = Apple(occupied_cells=snake.positions)
-    speed = 5
+    speed = SPEED_SNAKE
 
     while True:
         handle_keys(snake)
@@ -160,7 +164,7 @@ def main():
                 speed += 1
             apple.randomize_position(snake.positions)
         elif snake.collision_with_oneself():
-            speed = 5
+            speed = SPEED_SNAKE
             snake.reset()
             apple.randomize_position(snake.positions)
             screen.fill(BOARD_BACKGROUND_COLOR)
