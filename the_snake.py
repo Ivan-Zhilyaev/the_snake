@@ -2,28 +2,28 @@ from random import choice, randint
 
 import pygame as pg
 
-# Константы для размеров поля и сетки:
 SCREEN_WIDTH, SCREEN_HEIGHT = 640, 480
 GRID_SIZE = 20
 GRID_WIDTH = SCREEN_WIDTH // GRID_SIZE
 GRID_HEIGHT = SCREEN_HEIGHT // GRID_SIZE
+START_POSITION = (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
 
-# Направления движения:
 UP = (0, -1)
 DOWN = (0, 1)
 LEFT = (-1, 0)
 RIGHT = (1, 0)
 
-# Цвета
-BOARD_BACKGROUND_COLOR = (0, 0, 0)
 BLUE_COLOR = (93, 216, 228)
 RED_COLOR = (255, 0, 0)
 GREEN_COLOR = (0, 255, 0)
+BLACK_COLOR = (0, 0, 0)
+WHITE = (255, 255, 255)
 
-# Скорость движения змейки:
-SPEED = 10
+BOARD_BACKGROUND_COLOR = BLACK_COLOR
+BORDER_COLOR = BLUE_COLOR
+APPLE_COLOR = RED_COLOR
+SNAKE_COLOR = GREEN_COLOR
 
-# Настройка игрового окна:
 screen = pg.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
 pg.display.set_caption('Змейка')
 clock = pg.time.Clock()
@@ -32,8 +32,7 @@ clock = pg.time.Clock()
 class GameObject:
     """Родительский класс объекта."""
 
-    def __init__(self, body_color=None,
-                 position=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)):
+    def __init__(self, body_color=None, position=START_POSITION):
         self.position = position
         self.body_color = body_color
 
@@ -41,43 +40,41 @@ class GameObject:
         """Метод класса который отрисовывает объект."""
         raise NotImplementedError(f'Метод "draw": {type(self).__name__}')
 
-    def rect(self, color, position, width=None):
+    def rect(self, stroke_color, position, width=None):
         """Метод отрисовки Rect."""
         rect = pg.Rect(position, (GRID_SIZE, GRID_SIZE))
         pg.draw.rect(screen, self.body_color, rect)
-        pg.draw.rect(screen, color, rect, width)
+        pg.draw.rect(screen, stroke_color, rect, width)
 
 
 class Apple(GameObject):
     """Унаследованный класс объекта - 'яблоко'."""
 
-    def __init__(self, body_color=RED_COLOR,
-                 position=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)):
+    def __init__(self, body_color=APPLE_COLOR, position=START_POSITION,
+                 occupied_cells=None):
         super().__init__(body_color, position)
-        self.randomize_position(position)
+        self.randomize_position(occupied_cells)
 
-    def randomize_position(self, snake_positions):
+    def randomize_position(self, occupied_cells):
         """Метод, который рандомно выбирает позицию яблока."""
         while True:
             self.position = (
                 randint(0, GRID_WIDTH) * GRID_SIZE,
                 randint(0, GRID_HEIGHT) * GRID_SIZE
             )
-            if self.position not in snake_positions:
+            if self.position not in occupied_cells:
                 break
 
     def draw(self):
         """Метод который отрисовывает яблоко."""
-        self.rect(BLUE_COLOR, position=self.position, width=1)
+        self.rect(stroke_color=WHITE, position=self.position, width=1)
 
 
 class Snake(GameObject):
     """Унаследованный класс объекта - 'змейка'."""
 
-    def __init__(self, body_color=GREEN_COLOR,
-                 position=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)):
+    def __init__(self, body_color=SNAKE_COLOR, position=START_POSITION):
         super().__init__(body_color, position)
-        self.body_color = body_color
         self.reset()
 
     def update_direction(self, direction):
@@ -86,7 +83,6 @@ class Snake(GameObject):
 
     def move(self):
         """Метод обновляет позицию змейки."""
-        # Получение текущей головной позиции.
         head_x, head_y = self.get_head_position()
 
         direction_x, direction_y = self.direction
@@ -97,15 +93,15 @@ class Snake(GameObject):
         new_x = new_x % SCREEN_WIDTH
         new_y = new_y % SCREEN_HEIGHT
 
-        # Обновление списка позиций.
         self.positions.insert(0, (new_x, new_y))
 
-        self.last = self.positions.pop(-1) if len(self.positions
-                                                  ) > self.length else None
+        self.last = self.positions.pop() if len(self.positions
+                                                ) > self.length else None
 
     def draw(self):
         """Метод draw класса Snake."""
-        self.rect(BLUE_COLOR, position=self.get_head_position(), width=1)
+        self.rect(stroke_color=WHITE, position=self.get_head_position(),
+                  width=1)
 
         if self.last:
             last_rect = pg.Rect(self.last, (GRID_SIZE, GRID_SIZE))
@@ -118,12 +114,12 @@ class Snake(GameObject):
     def reset(self):
         """Метод сбрасывает змейку в начальное состояние."""
         self.length = 1
-        self.positions = [(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]
+        self.positions = [self.position]
         self.direction = choice([UP, DOWN, LEFT, RIGHT])
 
     def collision_with_oneself(self):
         """Проверяет столкновение головы с телом."""
-        return self.positions[0] in self.positions[4:]
+        return self.get_head_position() in self.positions[4:]
 
 
 def handle_keys(game_object):
@@ -151,29 +147,28 @@ def main():
     pg.init()
 
     snake = Snake()
-    apple = Apple(position=snake.positions)
+    apple = Apple(occupied_cells=snake.positions)
+    speed = 5
 
     while True:
-        # Обработка нажатий клавиатуры и мыши.
         handle_keys(snake)
-        # Обновляем позицию змейки.
         snake.move()
 
-        # Если змейка съела яблоко.
         if snake.get_head_position() == apple.position:
             snake.length += 1
+            if snake.length % 3 == 0:
+                speed += 1
             apple.randomize_position(snake.positions)
-        # Если змейка укусила сама себя.
-        if snake.collision_with_oneself():
+        elif snake.collision_with_oneself():
+            speed = 5
             snake.reset()
             apple.randomize_position(snake.positions)
             screen.fill(BOARD_BACKGROUND_COLOR)
 
-        # Рисуем объекты.
         apple.draw()
         snake.draw()
-        pg.display.update()
-        clock.tick(SPEED)
+        pg.display.flip()
+        clock.tick(speed)
 
 
 if __name__ == '__main__':
