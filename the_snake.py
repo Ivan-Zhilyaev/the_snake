@@ -25,6 +25,7 @@ BOARD_BACKGROUND_COLOR = BLACK_COLOR
 BORDER_COLOR = WHITE
 APPLE_COLOR = RED_COLOR
 SNAKE_COLOR = GREEN_COLOR
+STONE_COLOR = BLUE_COLOR
 
 FPS = 5
 TEXT_IDENT = 10
@@ -72,6 +73,28 @@ class Apple(GameObject):
 
     def draw(self):
         """Метод который отрисовывает яблоко."""
+        self.rect(position=self.position)
+
+
+class Stone(GameObject):
+    """Класс камня - препятствия."""
+
+    def __init__(self, body_color=STONE_COLOR, occupied_cells=()):
+        super().__init__(body_color)
+        self.randomize_position(occupied_cells)
+
+    def randomize_position(self, occupied_cells):
+        """Рандомно выбирает позицию камня."""
+        while True:
+            self.position = (
+                randint(0, GRID_WIDTH - 1) * GRID_SIZE,
+                randint(0, GRID_HEIGHT - 1) * GRID_SIZE
+            )
+            if self.position not in occupied_cells:
+                break
+
+    def draw(self):
+        """Отрисовывает камень."""
         self.rect(position=self.position)
 
 
@@ -200,6 +223,14 @@ def main():
 
     snake = Snake()
     apple = Apple(occupied_cells=snake.positions)
+
+    stones = []
+    occupied_cells = snake.positions + [apple.position]
+    for _ in range(3):
+        stone = Stone(occupied_cells=occupied_cells)
+        stones.append(stone)
+        occupied_cells.append(stone.position)
+
     fps = FPS
     score = 0
     record_score = []
@@ -214,6 +245,8 @@ def main():
         if pause_game:
             apple.draw()
             snake.draw()
+            for stone in stones:
+                stone.draw()
             draw_menu(score, record_score, speed_snake)
             if start_game:
                 start_pause_menu()
@@ -232,17 +265,41 @@ def main():
                 if snake.length % 3 == 0:
                     fps += 1
                     speed_snake += 1
-                apple.randomize_position(snake.positions)
+                occupied_cells = snake.positions + [
+                    stone.position for stone in stones
+                ]
+                apple.randomize_position(occupied_cells)
+
             elif snake.collision_with_oneself():
                 record_score.append(score)
                 score = 0
                 fps = FPS
                 speed_snake = 1
                 snake.reset()
-                apple.randomize_position(snake.positions)
+                occupied_cells = snake.positions + [
+                    stone.position for stone in stones
+                ]
+                apple.randomize_position(occupied_cells)
+
+            for stone in stones:
+                if snake.get_head_position() == stone.position:
+                    record_score.append(score)
+                    score = 0
+                    fps = FPS
+                    speed_snake = 1
+                    snake.reset()
+                    # Яблоко появляется в свободном месте
+                    occupied_cells = snake.positions + [
+                        stone.position for stone in stones
+                    ]
+                    apple.randomize_position(occupied_cells)
+                    break  # Выходим из цикла, так как уже нашли столкновение
 
             apple.draw()
             snake.draw()
+            stone.draw()
+            for stone in stones:
+                stone.draw()
             draw_menu(score, record_score, speed_snake)
 
         pg.display.flip()
