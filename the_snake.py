@@ -217,6 +217,33 @@ def draw_menu(score, record_score, speed_snake):
     )
 
 
+def checking_coordinates(object_snake, stones, object_apple):
+    """Создает список занятых координат и отправляет его в метод яблока."""
+    occupied_cells = object_snake.positions + [
+        stone.position for stone in stones
+    ]
+    object_apple.randomize_position(occupied_cells)
+
+
+def change_menu_data(
+        fps, score, record_score, speed_snake,
+        object, reset=False):
+    """Изменяет данные программы в зависимости от сценария столкновения."""
+    if reset:
+        score = 0
+        fps = FPS
+        speed_snake = 1
+        object.reset()
+    else:
+        object.length += 1
+        score += 1
+        if object.length % 3 == 0:
+            fps += 1
+            speed_snake += 1
+    record_score.append(score)
+    return fps, score, record_score, speed_snake
+
+
 def main():
     """Основная функция main."""
     pg.init()
@@ -260,40 +287,24 @@ def main():
         else:
             snake.move()
             if snake.get_head_position() == apple.position:
-                snake.length += 1
-                score += 1
-                if snake.length % 3 == 0:
-                    fps += 1
-                    speed_snake += 1
-                occupied_cells = snake.positions + [
-                    stone.position for stone in stones
-                ]
-                apple.randomize_position(occupied_cells)
+                fps, score, record_score, speed_snake = change_menu_data(
+                    fps, score, record_score, speed_snake,
+                    snake, reset=False)
+                checking_coordinates(snake, stones, apple)
 
             elif snake.collision_with_oneself():
-                record_score.append(score)
-                score = 0
-                fps = FPS
-                speed_snake = 1
-                snake.reset()
-                occupied_cells = snake.positions + [
-                    stone.position for stone in stones
-                ]
-                apple.randomize_position(occupied_cells)
+                fps, score, record_score, speed_snake = change_menu_data(
+                    fps, score, record_score, speed_snake,
+                    snake, reset=True)
+                checking_coordinates(snake, stones, apple)
 
             for stone in stones:
                 if snake.get_head_position() == stone.position:
-                    record_score.append(score)
-                    score = 0
-                    fps = FPS
-                    speed_snake = 1
-                    snake.reset()
-                    # Яблоко появляется в свободном месте
-                    occupied_cells = snake.positions + [
-                        stone.position for stone in stones
-                    ]
-                    apple.randomize_position(occupied_cells)
-                    break  # Выходим из цикла, так как уже нашли столкновение
+                    fps, score, record_score, speed_snake = change_menu_data(
+                        fps, score, record_score, speed_snake,
+                        snake, reset=True)
+                    checking_coordinates(snake, stones, apple)
+                    break
 
             apple.draw()
             snake.draw()
