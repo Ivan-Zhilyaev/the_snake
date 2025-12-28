@@ -31,7 +31,8 @@ FPS = 5
 TEXT_IDENT = 10
 
 screen = pg.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
-pg.display.set_caption('Змейка')
+pg.display.set_caption(
+    'Игра Змейка: ENTER - старт, SPACE - пауза, ESC - выход')
 clock = pg.time.Clock()
 
 
@@ -162,7 +163,7 @@ def handle_keys(game_object, pause_game, start_game):
     for event in pg.event.get():
         if event.type == pg.QUIT:
             pg.quit()
-            exit()
+            raise SystemExit
         elif event.type == pg.KEYDOWN:
             if event.key == pg.K_UP and game_object.direction != DOWN:
                 game_object.update_direction(UP)
@@ -172,12 +173,14 @@ def handle_keys(game_object, pause_game, start_game):
                 game_object.update_direction(LEFT)
             elif event.key == pg.K_RIGHT and game_object.direction != LEFT:
                 game_object.update_direction(RIGHT)
-            elif event.key == pg.K_RETURN:
+            elif event.key == pg.K_RETURN and start_game:
                 pause_game = not pause_game
                 start_game = False
+            elif event.key == pg.K_SPACE and not start_game:
+                pause_game = not pause_game
             elif event.key == pg.K_ESCAPE:
                 pg.quit()
-                exit()
+                raise SystemExit
     return pause_game, start_game
 
 
